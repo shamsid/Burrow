@@ -25,6 +25,7 @@
   },
   "bundle": {
     "active": true,
+    "publisher": "Shamsher Ahmed",
     "targets": "all",
     "externalBin": [
       "binaries/burrow-engine"

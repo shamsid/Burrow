@@ -41,6 +41,7 @@ Only the engine reads document content. The screens send file paths, never file 
 | App name, window, bundle settings | `apps/desktop/src-tauri/tauri.conf.json` |
 | Building the engine sidecar | `scripts/build-engine-sidecar.sh` |
 | CI and releases | `.gitlab-ci.yml`, `scripts/release.mjs` |
+| Test installers on CircleCI | `.circleci/config.yml`: unsigned installers for macOS (Apple silicon), Windows and Ubuntu, in each job's Artifacts tab |
 
 Each folder's README has more detail. The [engine README](../engine/README.md) has a table of every module. Feature IDs such as M1-04 in comments are listed in [architecture.md](architecture.md#feature-list).
 
@@ -304,6 +305,21 @@ You get `bundle/nsis/Burrow_<version>_x64-setup.exe`. Tauri downloads the NSIS i
 scripts/build-engine-sidecar.sh
 npm run tauri -w @burrow/desktop -- build --bundles deb
 ```
+
+### Signed installers on CircleCI
+
+Push a tag such as `v0.1.0`. In CircleCI, make a context called `signing` (Organization Settings, Contexts), limit who can use it, and add:
+
+| Variable | What goes in it |
+| --- | --- |
+| `APPLE_CERTIFICATE` | Developer ID Application `.p12`, base64: `openssl base64 -A -in cert.p12` |
+| `APPLE_CERTIFICATE_PASSWORD` | The `.p12` password |
+| `APPLE_API_ISSUER`, `APPLE_API_KEY` | Issuer ID and Key ID of an App Store Connect API key |
+| `APPLE_API_KEY_P8_BASE64` | That key's `.p8` file, base64: `openssl base64 -A -in AuthKey_KEYID.p8` |
+| `WINDOWS_SIGN_COMMAND` | The signing command, with `%1` where the file goes |
+| `WINDOWS_SIGN_SETUP` | Optional PowerShell line that installs the signing tool |
+
+Add the signing service's own credentials too. [Releasing](releasing.md) says where each of these comes from. These builds have no automatic updates.
 
 ### What a test installer doesn't include yet
 

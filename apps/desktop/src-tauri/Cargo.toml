@@ -2,6 +2,7 @@
 name = "burrow-desktop"
 version = "0.1.0"
 description = "Burrow desktop shell: starts the local engine and shows the screens"
+authors = ["Shamsher Ahmed <contact@shamsherahmed.in>"]
 license = "Apache-2.0"
 edition = "2021"
 rust-version = "1.80"
