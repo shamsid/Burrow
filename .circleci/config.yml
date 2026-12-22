@@ -1,19 +1,40 @@
-# Unsigned test installers for macOS (Apple silicon), Windows and Ubuntu on every
-# push. Download them from each job's Artifacts tab. All three run
-# `npm run installer` (scripts/dev.mjs). Signed releases and the update feed are
-# not built here: see docs/releasing.md.
+# Installers for macOS (Apple silicon), Windows and Ubuntu, in each job's Artifacts
+# tab. All run `npm run installer` (scripts/dev.mjs).
+#   push to a branch   unsigned test installers, no secrets
+#   tag v1.2.3         version 1.2.3, macOS and Windows signed with the "signing"
+#                      context (variables are listed in docs/developing.md)
+# Automatic updates are not built here: see docs/releasing.md.
 version: 2.1
 
 orbs:
   win: circleci/windows@5.0
 
+parameters-sign: &sign
+  sign:
+    type: boolean
+    default: false
+
 jobs:
   macos:
+    parameters: *sign
     macos:
       xcode: "26.6"
     resource_class: m4pro.medium
     steps:
       - checkout
+      - when:
+          condition: << parameters.sign >>
+          steps:
+            - run:
+                name: Set up signing
+                command: |
+                  for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_API_ISSUER APPLE_API_KEY APPLE_API_KEY_P8_BASE64; do
+                    [ -n "${!name}" ] || { echo "$name isn't set in the signing context"; exit 1; }
+                  done
+                  echo "$APPLE_API_KEY_P8_BASE64" | base64 --decode > "$HOME/AuthKey.p8"
+                  echo 'export APPLE_API_KEY_PATH="$HOME/AuthKey.p8"' >> "$BASH_ENV"
+                  # Tauri merges this file over tauri.conf.json.
+                  printf '{"version":"%s","bundle":{"macOS":{"entitlements":"Entitlements.plist"}}}' "${CIRCLE_TAG#v}" > apps/desktop/src-tauri/tauri.macos.conf.json
       - run:
           name: Build the installer
           no_output_timeout: 30m
@@ -25,6 +46,12 @@ jobs:
             nvm install 22
             uv python install 3.12
             PYTHON="$(uv python find 3.12)" npm run installer
+      - when:
+          condition: << parameters.sign >>
+          steps:
+            - run:
+                name: Check the signature
+                command: codesign --verify --deep --strict --verbose=2 apps/desktop/src-tauri/target/release/bundle/macos/Burrow.app && spctl --assess --type execute --verbose apps/desktop/src-tauri/target/release/bundle/macos/Burrow.app
       - store_artifacts:
           path: installers
 
@@ -38,6 +65,12 @@ jobs:
       PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
     steps:
       - checkout
+      - run:
+          name: Take the version from the tag
+          command: |
+            if [ -n "$CIRCLE_TAG" ]; then
+              printf '{"version":"%s"}' "${CIRCLE_TAG#v}" > apps/desktop/src-tauri/tauri.linux.conf.json
+            fi
       - run:
           name: Install system packages
           command: |
@@ -58,6 +91,7 @@ jobs:
           path: installers
 
   windows:
+    parameters: *sign
     executor:
       name: win/default
       size: large
@@ -74,12 +108,33 @@ jobs:
             $env:Path = "$env:USERPROFILE\.cargo\bin;$env:USERPROFILE\.local\bin;$env:Path"
             nvm install 22.12.0
             nvm use 22.12.0
+            if ("<< parameters.sign >>" -eq "true") {
+              if ($env:WINDOWS_SIGN_COMMAND -notlike "*%1*") { throw "WINDOWS_SIGN_COMMAND in the signing context must contain %1" }
+              # Installs the signing tool, such as: cargo install artifact-signing-cli
+              if ($env:WINDOWS_SIGN_SETUP) { Invoke-Expression $env:WINDOWS_SIGN_SETUP }
+              $config = @{ version = $env:CIRCLE_TAG.Substring(1); bundle = @{ windows = @{ signCommand = $env:WINDOWS_SIGN_COMMAND } } }
+              # WriteAllText writes no byte order mark, which Tauri couldn't read.
+              [IO.File]::WriteAllText("$PWD\apps\desktop\src-tauri\tauri.windows.conf.json", ($config | ConvertTo-Json -Depth 5))
+            }
             uv python install 3.12
             $env:PYTHON = uv python find 3.12
             npm run installer
-            exit $LASTEXITCODE
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if ("<< parameters.sign >>" -eq "true") {
+              Get-ChildItem installers\*.exe | ForEach-Object {
+                $status = (Get-AuthenticodeSignature $_.FullName).Status
+                if ($status -ne "Valid") { throw "$($_.Name) signature: $status" }
+              }
+            }
       - store_artifacts:
           path: installers
+
+# Jobs without a tag filter never run for tags, and these never run for branches.
+release-tags: &release-tags
+  tags:
+    only: /^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/
+  branches:
+    ignore: /.*/
 
 workflows:
   installers:
@@ -87,3 +142,16 @@ workflows:
       - macos
       - ubuntu
       - windows
+      - macos:
+          name: macos-signed
+          sign: true
+          context: signing
+          filters: *release-tags
+      - ubuntu:
+          name: ubuntu-release
+          filters: *release-tags
+      - windows:
+          name: windows-signed
+          sign: true
+          context: signing
+          filters: *release-tags
