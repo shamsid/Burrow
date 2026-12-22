@@ -1,0 +1,89 @@
+# Unsigned test installers for macOS (Apple silicon), Windows and Ubuntu on every
+# push. Download them from each job's Artifacts tab. All three run
+# `npm run installer` (scripts/dev.mjs). Signed releases and the update feed are
+# not built here: see docs/releasing.md.
+version: 2.1
+
+orbs:
+  win: circleci/windows@5.0
+
+jobs:
+  macos:
+    macos:
+      xcode: "26.6"
+    resource_class: m4pro.medium
+    steps:
+      - checkout
+      - run:
+          name: Build the installer
+          no_output_timeout: 30m
+          command: |
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            curl -LsSf https://astral.sh/uv/install.sh | sh
+            source "$HOME/.cargo/env"
+            export PATH="$HOME/.local/bin:$PATH"
+            nvm install 22
+            uv python install 3.12
+            PYTHON="$(uv python find 3.12)" npm run installer
+      - store_artifacts:
+          path: installers
+
+  ubuntu:
+    machine:
+      # The oldest Ubuntu with webkit2gtk 4.1, so the .deb runs on 22.04 and later.
+      image: ubuntu-2204:current
+    resource_class: large
+    environment:
+      # Without this, pip pulls the CUDA build of torch: gigabytes Burrow doesn't use.
+      PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
+    steps:
+      - checkout
+      - run:
+          name: Install system packages
+          command: |
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev build-essential file patchelf
+      - run:
+          name: Build the installer
+          no_output_timeout: 30m
+          command: |
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            curl -LsSf https://astral.sh/uv/install.sh | sh
+            source "$HOME/.cargo/env"
+            export PATH="$HOME/.local/bin:$PATH"
+            nvm install 22
+            uv python install 3.12
+            PYTHON="$(uv python find 3.12)" npm run installer
+      - store_artifacts:
+          path: installers
+
+  windows:
+    executor:
+      name: win/default
+      size: large
+    steps:
+      - checkout
+      - run:
+          name: Build the installer
+          no_output_timeout: 30m
+          command: |
+            $ErrorActionPreference = "Stop"
+            Invoke-WebRequest https://win.rustup.rs/x86_64 -OutFile $env:TEMP\rustup-init.exe
+            & $env:TEMP\rustup-init.exe -y --profile minimal --default-host x86_64-pc-windows-msvc
+            Invoke-RestMethod https://astral.sh/uv/install.ps1 | Invoke-Expression
+            $env:Path = "$env:USERPROFILE\.cargo\bin;$env:USERPROFILE\.local\bin;$env:Path"
+            nvm install 22.12.0
+            nvm use 22.12.0
+            uv python install 3.12
+            $env:PYTHON = uv python find 3.12
+            npm run installer
+            exit $LASTEXITCODE
+      - store_artifacts:
+          path: installers
+
+workflows:
+  installers:
+    jobs:
+      - macos
+      - ubuntu
+      - windows

@@ -41,6 +41,7 @@ Only the engine reads document content. The screens send file paths, never file 
 | App name, window, bundle settings | `apps/desktop/src-tauri/tauri.conf.json` |
 | Building the engine sidecar | `scripts/build-engine-sidecar.sh` |
 | CI and releases | `.gitlab-ci.yml`, `scripts/release.mjs` |
+| Test installers on CircleCI | `.circleci/config.yml`: unsigned installers for macOS (Apple silicon), Windows and Ubuntu, in each job's Artifacts tab |
 
 Each folder's README has more detail. The [engine README](../engine/README.md) has a table of every module. Feature IDs such as M1-04 in comments are listed in [architecture.md](architecture.md#feature-list).
 
