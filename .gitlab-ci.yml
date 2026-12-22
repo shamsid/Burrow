@@ -1,0 +1,172 @@
+# Burrow release pipeline (M1-22 signed installers, M1-23 update feed).
+#
+# Tag a commit v1.2.3 to build signed installers for macOS (Apple silicon and
+# Intel) and Windows, and the update files. Publishing the update feed is a
+# separate manual job, so nothing reaches people until you press it.
+# Merge requests run the checks only. Every secret is a CI/CD variable;
+# docs/releasing.md lists them and where each one comes from.
+
+workflow:
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+stages: [check, build, feed, publish]
+
+variables:
+  UPDATE_CHANNEL: stable
+  # GitLab.com's hosted macOS runners need a Premium or Ultimate plan. To use
+  # your own Mac instead, register it as a runner and set this to its tag.
+  MACOS_RUNNER_TAG: saas-macos-medium-m1
+  WINDOWS_RUNNER_TAG: saas-windows-medium-amd64
+
+.on_tags: &on_tags
+  rules:
+    - if: $CI_COMMIT_TAG
+
+# --- Checks -------------------------------------------------------------------
+
+release-scripts:
+  stage: check
+  image: node:22
+  script:
+    - node --test scripts/release.test.mjs scripts/dev.test.mjs
+    - if [ -n "$CI_COMMIT_TAG" ]; then node scripts/release.mjs check; fi
+
+engine:
+  stage: check
+  image: python:3.12
+  script:
+    - pip install --quiet -e "engine[dev]"
+    - cd engine
+    - python -m pytest -q -p no:cacheprovider
+    - ruff check .
+
+screens:
+  stage: check
+  image: node:22
+  script:
+    - npm install --no-audit --no-fund
+    - npm run typecheck -w @burrow/ui
+    - npm test -w @burrow/ui
+    - npm run build -w @burrow/ui
+
+desktop-shell:
+  stage: check
+  image: rust:1
+  script:
+    - apt-get update -qq && apt-get install -y -qq libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev > /dev/null
+    # The shell embeds the screens and lists the engine as a sidecar at
+    # compile time; the tests need neither, so stand-ins are enough here.
+    - mkdir -p packages/ui/dist apps/desktop/src-tauri/binaries
+    - echo '<!doctype html>' > packages/ui/dist/index.html
+    - touch apps/desktop/src-tauri/binaries/burrow-engine-x86_64-unknown-linux-gnu
+    - cd apps/desktop/src-tauri && cargo test
+
+# --- Signed builds (tags only) -----------------------------------------------
+
+.macos:
+  <<: *on_tags
+  stage: build
+  tags: [$MACOS_RUNNER_TAG]
+  image: macos-26-xcode-26
+  needs: [release-scripts, engine, screens, desktop-shell]
+  before_script:
+    - curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+    - source "$HOME/.cargo/env"
+    - rustup target add "$TARGET"
+    - curl -LsSf https://astral.sh/uv/install.sh | sh
+    - export PATH="$HOME/.local/bin:$PATH"
+    - command -v node || brew install node
+    - node scripts/release.mjs check --platform "$PLATFORM"
+  script:
+    - uv venv --seed --python "$PYTHON_BUILD" .venv-engine
+    - $ARCH env PYTHON="$PWD/.venv-engine/bin/python" BURROW_TARGET_TRIPLE="$TARGET" scripts/build-engine-sidecar.sh
+    - npm install --no-audit --no-fund
+    - node scripts/release.mjs config
+    # Tauri signs the app and every sidecar with APPLE_CERTIFICATE, then
+    # notarises with the App Store Connect key (APPLE_API_*).
+    - npm run tauri -w @burrow/desktop -- build --ci --target "$TARGET" --bundles app,dmg --config src-tauri/tauri.release.conf.json
+    - node scripts/release.mjs collect --platform "$PLATFORM" --target "$TARGET"
+  artifacts:
+    paths: [release/]
+    expire_in: 30 days
+
+macos-apple-silicon:
+  extends: .macos
+  variables:
+    PLATFORM: darwin-aarch64
+    TARGET: aarch64-apple-darwin
+    PYTHON_BUILD: "3.12"
+    ARCH: ""
+
+macos-intel:
+  extends: .macos
+  variables:
+    PLATFORM: darwin-x86_64
+    TARGET: x86_64-apple-darwin
+    # An Intel Python, run under Rosetta, so the engine is built for Intel Macs.
+    PYTHON_BUILD: cpython-3.12-macos-x86_64-none
+    ARCH: arch -x86_64
+
+windows:
+  <<: *on_tags
+  stage: build
+  tags: [$WINDOWS_RUNNER_TAG]
+  needs: [release-scripts, engine, screens, desktop-shell]
+  variables:
+    PLATFORM: windows-x86_64
+    TARGET: x86_64-pc-windows-msvc
+  before_script:
+    - Invoke-WebRequest https://win.rustup.rs/x86_64 -OutFile rustup-init.exe
+    - .\rustup-init.exe -y --profile minimal --default-host $env:TARGET
+    - $env:Path = "$env:USERPROFILE\.cargo\bin;$env:USERPROFILE\.local\bin;$env:Path"
+    - powershell -ExecutionPolicy Bypass -c "irm https://astral.sh/uv/install.ps1 | iex"
+    - if (-not (Get-Command node -ErrorAction SilentlyContinue)) { choco install -y nodejs-lts --no-progress; $env:Path = "C:\Program Files\nodejs;$env:Path" }
+    # Installs whatever WINDOWS_SIGN_COMMAND uses, such as artifact-signing-cli.
+    - if ($env:WINDOWS_SIGN_SETUP) { Invoke-Expression $env:WINDOWS_SIGN_SETUP }
+    - node scripts/release.mjs check --platform $env:PLATFORM
+  script:
+    - uv venv --seed --python 3.12 .venv-engine
+    - $env:PYTHON = "$PWD\.venv-engine\Scripts\python.exe"
+    - '& "C:\Program Files\Git\bin\bash.exe" scripts/build-engine-sidecar.sh'
+    - npm install --no-audit --no-fund
+    - node scripts/release.mjs config
+    # Per-user NSIS installer: no admin rights needed. WINDOWS_SIGN_COMMAND
+    # signs the app, the engine and the installer.
+    - npm run tauri -w @burrow/desktop -- build --ci --target $env:TARGET --bundles nsis --config src-tauri/tauri.release.conf.json
+    - node scripts/release.mjs collect --platform $env:PLATFORM --target $env:TARGET
+  artifacts:
+    paths: [release/]
+    expire_in: 30 days
+
+# --- Update feed --------------------------------------------------------------
+
+update-feed:
+  <<: *on_tags
+  stage: feed
+  image: node:22
+  needs: [macos-apple-silicon, macos-intel, windows]
+  script:
+    - node scripts/release.mjs feed
+  artifacts:
+    paths: [public/]
+    expire_in: 90 days
+
+# Uploads the installers and update files, then latest.json last, so the feed
+# never points at a file that isn't there yet. Manual: press it to release.
+publish-updates:
+  stage: publish
+  image:
+    name: amazon/aws-cli:latest
+    entrypoint: [""]
+  needs: [update-feed]
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: manual
+  script:
+    - test -n "$UPDATE_S3_BUCKET" || { echo "Set UPDATE_S3_BUCKET (see docs/releasing.md)"; exit 1; }
+    - ENDPOINT=${UPDATE_S3_ENDPOINT:+--endpoint-url $UPDATE_S3_ENDPOINT}
+    - aws s3 sync public/ "s3://$UPDATE_S3_BUCKET/" $ENDPOINT --exclude "*/latest.json"
+    - aws s3 cp "public/$UPDATE_CHANNEL/latest.json" "s3://$UPDATE_S3_BUCKET/$UPDATE_CHANNEL/latest.json" $ENDPOINT --cache-control "no-cache" --content-type application/json

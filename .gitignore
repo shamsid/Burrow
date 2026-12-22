@@ -1,0 +1,50 @@
+# OS and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv-build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Node
+node_modules/
+.pnpm-store/
+*.log
+
+# Tauri / Rust
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/binaries/
+apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/tauri.release.conf.json
+
+# Release pipeline output
+/release/
+/public/
+
+# Test installers from npm run installer
+/installers/
+
+# TypeScript
+*.tsbuildinfo
+
+# Local data and models
+*.gguf
+*.safetensors
+.burrow-data/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.key

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Hardened runtime exceptions for release builds on macOS (M1-22).
+  The engine is a PyInstaller program: it unpacks Python and its libraries at
+  start, so those libraries aren't signed by us (disable-library-validation),
+  and Python's native extensions map executable memory (allow-unsigned-
+  executable-memory). MLX compiles Metal kernels at run time (allow-jit).
+  Nothing here grants access to files, the camera, contacts or the network.
+-->
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.cs.allow-jit</key>
+  <true/>
+  <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+  <true/>
+  <key>com.apple.security.cs.disable-library-validation</key>
+  <true/>
+</dict>
+</plist>

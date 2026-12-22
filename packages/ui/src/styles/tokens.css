@@ -1,0 +1,178 @@
+/* Design tokens, from docs/design/README.md (approved 18 Dec 2026): warm paper
+   tones, one moss-green accent for actions, focus, citations and verified
+   sources, and tonal surfaces (sidebar, then canvas, then paper cards).
+   Light is the default; dark applies with data-theme="dark", or with the system
+   setting when data-theme="system".
+
+   Roles:
+   --line         decorative 1 px borders and dividers (not required to reach 3:1)
+   --control-line interactive boundaries: inputs, buttons, chips, switch tracks,
+                  unchecked controls (>= 3:1 against the surface they sit on)
+   --page-*       the source viewer's paper document. Paper, its ink and its
+                  highlight are theme-invariant so a cited page reads the same
+                  in light and dark. */
+
+:root {
+  /* Surfaces: canvas, cards (and the composer), sidebar and low containers */
+  --bg: #f6f2ea;
+  --surface: #fffdf8;
+  --sunk: #efe8dc;
+  --raised: #ece5d8; /* hover wash on the paper surfaces */
+  --raised-2: #e5dccb; /* surface-container-high */
+  --raised-3: #ddd2bf; /* surface-container-highest */
+  --surface-variant: #e7dfd0;
+  --line: #e0d6c6;
+  --line-strong: #8e7f67;
+  --control-line: #8e7f67;
+  --ink: #2a2520;
+  --ink2: #685e53;
+  /* Moss green: primary actions and active focus */
+  --accent: #3e6a4f;
+  --accent-hover: #33573f;
+  --accent-ink: #3e6a4f;
+  --onaccent: #ffffff;
+  --soft: #e2ece0;
+  /* Privacy status, Ready and verified sources share the moss accent */
+  --trust: #3e6a4f;
+  --trustsoft: #e2ece0;
+  --ontrustsoft: #2c4f3a;
+  --warn: #8a4f0c;
+  --warnsoft: #f7e7cf;
+  --danger: #a23b2c;
+  --dangersoft: #f6deda;
+  --ondanger: #ffffff;
+  /* Cited passages: search hits wash with the theme, the paper page never does */
+  --highlight: #f5de9a;
+  --highlight-ink: #2a2520;
+  --page: #fffdf8;
+  --page-ink: #2a2520;
+  --page-ink2: #685e53;
+  --page-highlight: #f5de9a;
+  /* Switch track in the off position: reads as a control, knob clears 3:1 */
+  --switch-track: #92836c;
+  --shadow-color: 42 37 32;
+
+  /* Fraunces is the archival typeface: wordmark/page titles and the large welcome.
+     Inter carries every other role. Space Mono is for numbers, sizes and model details. */
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-mono: "Space Mono", ui-monospace, monospace;
+
+  /* A strict 4 / 8 px scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-section: 40px;
+
+  --radius-highlight: 3px;
+  --radius-sm: 6px;
+  --radius: 12px; /* inputs and sidebar items */
+  --radius-card: 16px; /* cards and the composer */
+  --radius-xl: 20px;
+  --radius-pill: 9999px; /* buttons, badges and chips */
+
+  --shadow-sm: 0 1px 2px rgb(var(--shadow-color) / 6%), 0 1px 1px rgb(var(--shadow-color) / 3%);
+  --shadow-md: 0 8px 24px rgb(var(--shadow-color) / 10%);
+  --shadow-composer: 0 8px 28px -6px rgb(var(--shadow-color) / 14%), 0 1px 2px rgb(var(--shadow-color) / 6%);
+
+  /* Stacking is a small named scale, not a contest of arbitrary numbers */
+  --z-sticky: 5;
+  --z-drawer: 20;
+  --z-menu: 30;
+  --z-dialog: 100;
+
+  --sidebar-w: 264px;
+  --viewer-w: 400px;
+  --chat-max: 768px;
+  --page-max: 1024px;
+
+  /* Only transform, opacity and colour animate */
+  --motion: 120ms;
+  --motion-enter: 200ms;
+  --motion-exit: 150ms;
+  --ease-state: ease-out;
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #17140f;
+  --surface: #221e18;
+  --sunk: #1c1914;
+  --raised: #2a251e;
+  --raised-2: #332c23;
+  --raised-3: #3c342a;
+  --surface-variant: #3a332a;
+  --line: #3a332a;
+  --line-strong: #a0947f;
+  --control-line: #7a6c59;
+  --ink: #eee7db;
+  --ink2: #b3a796;
+  --accent: #8fc0a0;
+  --accent-hover: #a7d1b5;
+  --accent-ink: #8fc0a0;
+  --onaccent: #13251a;
+  --soft: #26372b;
+  --trust: #8fc0a0;
+  --trustsoft: #26372b;
+  --ontrustsoft: #a7d1b5;
+  --warn: #e2ae6a;
+  --warnsoft: #3a2c18;
+  --danger: #ee9183;
+  --dangersoft: #3d221d;
+  --ondanger: #221e18;
+  --highlight: #5c4a1e;
+  --highlight-ink: #f2e3b8;
+  --switch-track: #7a6c59;
+  --shadow-color: 0 0 0;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --bg: #17140f;
+    --surface: #221e18;
+    --sunk: #1c1914;
+    --raised: #2a251e;
+    --raised-2: #332c23;
+    --raised-3: #3c342a;
+    --surface-variant: #3a332a;
+    --line: #3a332a;
+    --line-strong: #a0947f;
+    --control-line: #7a6c59;
+    --ink: #eee7db;
+    --ink2: #b3a796;
+    --accent: #8fc0a0;
+    --accent-hover: #a7d1b5;
+    --accent-ink: #8fc0a0;
+    --onaccent: #13251a;
+    --soft: #26372b;
+    --trust: #8fc0a0;
+    --trustsoft: #26372b;
+    --ontrustsoft: #a7d1b5;
+    --warn: #e2ae6a;
+    --warnsoft: #3a2c18;
+    --danger: #ee9183;
+    --dangersoft: #3d221d;
+    --ondanger: #221e18;
+    --highlight: #5c4a1e;
+    --highlight-ink: #f2e3b8;
+    --switch-track: #7a6c59;
+    --shadow-color: 0 0 0;
+    color-scheme: dark;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0ms;
+    --motion-enter: 0ms;
+    --motion-exit: 0ms;
+  }
+}

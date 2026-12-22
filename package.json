@@ -1,0 +1,14 @@
+{
+  "name": "burrow",
+  "private": true,
+  "license": "Apache-2.0",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "app": "node scripts/dev.mjs app",
+    "installer": "node scripts/dev.mjs installer",
+    "dev": "npm run dev -w @burrow/ui",
+    "build": "npm run build -w @burrow/ui",
+    "test": "npm run test -w @burrow/ui",
+    "desktop": "npm run tauri -w @burrow/desktop -- dev"
+  }
+}

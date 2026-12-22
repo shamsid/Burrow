@@ -1,0 +1,147 @@
+{
+  "version": 2,
+  "note": "Files come from Hugging Face. Large files carry the SHA-256 Hugging Face lists for them; small MLX files carry their git blob id (SHA-1 of 'blob <size>\\0' + content). Revisions say 'main' until scripts/pin-model-catalogue.py pins each repo to a commit.",
+  "models": [
+    {
+      "id": "qwen3.5-9b",
+      "name": "Qwen 3.5 9B",
+      "role": "chat",
+      "blurb": "Balanced quality and speed for long contracts and reports.",
+      "recommended_min_memory_mb": 16384,
+      "context_length": 16384,
+      "licence": "Apache-2.0",
+      "formats": {
+        "gguf": {
+          "repo": "unsloth/Qwen3.5-9B-GGUF",
+          "revision": "main",
+          "files": [
+            {
+              "name": "Qwen3.5-9B-Q4_K_M.gguf",
+              "size": 5680522464,
+              "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
+            }
+          ]
+        },
+        "mlx": {
+          "repo": "mlx-community/Qwen3.5-9B-MLX-4bit",
+          "revision": "main",
+          "files": [
+            {"name": "config.json", "size": 3331, "git_sha1": "0435ae3f4b3c8b907f7359a2f8f7150d316f3435"},
+            {"name": "chat_template.jinja", "size": 7756, "git_sha1": "a585dec894e63da457d9440ec6aa7caa16d20860"},
+            {"name": "model.safetensors.index.json", "size": 123592, "git_sha1": "d366fa524ccd8f4ed93a67c7857597dc56172b92"},
+            {"name": "preprocessor_config.json", "size": 390, "git_sha1": "2ea84a437d448ff71b08df68fdd949d5cc4ebb64"},
+            {"name": "processor_config.json", "size": 1300, "git_sha1": "7ad6acdf4203f22b7b990e36ccc3a1fe38563d5e"},
+            {"name": "tokenizer_config.json", "size": 1139, "git_sha1": "a068e2468cff426a9b105006e74e044030a6faf4"},
+            {"name": "video_preprocessor_config.json", "size": 385, "git_sha1": "3ba673a5ad7d4d13f54155ecd38b2a94a6dac8fe"},
+            {"name": "vocab.json", "size": 6722759, "git_sha1": "0aa0ce0658d60ac4a5d609f4eadb0e8e43514176"},
+            {
+              "name": "tokenizer.json",
+              "size": 19989343,
+              "sha256": "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4"
+            },
+            {
+              "name": "model-00001-of-00002.safetensors",
+              "size": 5349771222,
+              "sha256": "a68b87558c6ef43f74c2bd63ce7e9092ceddc3101f3def0030774bae5f42aadd"
+            },
+            {
+              "name": "model-00002-of-00002.safetensors",
+              "size": 600449850,
+              "sha256": "b0a770bf8469c7f3f18756a0e0283f1c1174344a83e059a4e483f6af4907352d"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "qwen3.5-4b",
+      "name": "Qwen 3.5 4B",
+      "role": "chat",
+      "blurb": "Faster answers with lighter reasoning.",
+      "recommended_min_memory_mb": 8192,
+      "context_length": 8192,
+      "licence": "Apache-2.0",
+      "formats": {
+        "gguf": {
+          "repo": "unsloth/Qwen3.5-4B-GGUF",
+          "revision": "main",
+          "files": [
+            {
+              "name": "Qwen3.5-4B-Q4_K_M.gguf",
+              "size": 2740937888,
+              "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+            }
+          ]
+        },
+        "mlx": {
+          "repo": "mlx-community/Qwen3.5-4B-MLX-4bit",
+          "revision": "main",
+          "files": [
+            {"name": "config.json", "size": 3366, "git_sha1": "cb3e1a878a5c4a0505e0c9967da45820b2ca6bd3"},
+            {"name": "chat_template.jinja", "size": 7756, "git_sha1": "a585dec894e63da457d9440ec6aa7caa16d20860"},
+            {"name": "model.safetensors.index.json", "size": 101944, "git_sha1": "40196ba58595ef9b3fad25a8a6daf3288b953c19"},
+            {"name": "preprocessor_config.json", "size": 390, "git_sha1": "2ea84a437d448ff71b08df68fdd949d5cc4ebb64"},
+            {"name": "processor_config.json", "size": 1300, "git_sha1": "7ad6acdf4203f22b7b990e36ccc3a1fe38563d5e"},
+            {"name": "tokenizer_config.json", "size": 1139, "git_sha1": "a068e2468cff426a9b105006e74e044030a6faf4"},
+            {"name": "video_preprocessor_config.json", "size": 385, "git_sha1": "3ba673a5ad7d4d13f54155ecd38b2a94a6dac8fe"},
+            {"name": "vocab.json", "size": 6722759, "git_sha1": "0aa0ce0658d60ac4a5d609f4eadb0e8e43514176"},
+            {
+              "name": "tokenizer.json",
+              "size": 19989343,
+              "sha256": "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4"
+            },
+            {
+              "name": "model.safetensors",
+              "size": 3034300695,
+              "sha256": "5fb9acd0246866381cf8c5c354c6db1019f6498eec4ccb4f5edcc71ffeacb2db"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "qwen3-embedding-0.6b",
+      "name": "Qwen3-Embedding-0.6B",
+      "role": "embedding",
+      "blurb": "Finds passages by meaning. Runs offline.",
+      "built_in": true,
+      "context_length": 8192,
+      "licence": "Apache-2.0",
+      "formats": {
+        "gguf": {
+          "repo": "Qwen/Qwen3-Embedding-0.6B-GGUF",
+          "revision": "main",
+          "files": [
+            {
+              "name": "Qwen3-Embedding-0.6B-Q8_0.gguf",
+              "size": 639150592,
+              "sha256": "06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "qwen3-reranker-0.6b",
+      "name": "Qwen3-Reranker-0.6B",
+      "role": "reranker",
+      "blurb": "Puts the best passage first. Runs offline.",
+      "built_in": true,
+      "context_length": 8192,
+      "licence": "Apache-2.0",
+      "formats": {
+        "gguf": {
+          "repo": "ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF",
+          "revision": "main",
+          "files": [
+            {
+              "name": "qwen3-reranker-0.6b-q8_0.gguf",
+              "size": 639153184,
+              "sha256": "22c9979ce4fbcdc5acdc310c6641c32797eff1aa980b8f7a2db8a8ea23429a48"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
